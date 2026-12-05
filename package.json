@@ -6,10 +6,11 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5230 --strictPort",
     "build": "tsc --noEmit && vite build",
-    "test": "node --import tsx --test tests/*.test.ts",
+    "test": "node --import tsx --test tests/*.test.ts && node tools/coverage/report-ci.mjs",
     "test:browser": "playwright test",
     "check": "npm run format:check && npm run test && npm run build && npm run test:browser",
-    "format:check": "prettier --check src tests *.ts *.json index.html"
+    "format:check": "prettier --check src tests *.ts *.json index.html",
+    "test:coverage": "node tools/coverage/run.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0",
