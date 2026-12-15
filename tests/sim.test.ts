@@ -13,6 +13,8 @@ import {
   remove,
   mine,
   total,
+  transfer,
+  take,
   type World,
   type Kind,
   type Entity,
@@ -270,4 +272,59 @@ test("belts feed diverters and powered arms can remove their buffered item", () 
   run(w, 5);
   assert.equal(box.inv.ore, 1);
   assert.equal(total(d.inv), 0);
+});
+
+test("invalid construction does not spend parts or overwrite structures", () => {
+  const w = createWorld();
+  const before = serialize(w);
+  for (const [x, y] of [
+    [0, 10],
+    [8, 0],
+    [39, 10],
+    [8, 27],
+    [25, 10],
+  ]) {
+    assert.equal(place(w, "belt", x, y), false);
+  }
+  assert.equal(place(w, "drill", 8, 11), false);
+  assert.equal(place(w, "beacon", 8, 11), false);
+  assert.equal(serialize(w), before);
+  w.inventory.beacon = 1;
+  assert.equal(place(w, "beacon", 8, 11), false);
+  assert.equal(w.inventory.beacon, 1);
+  assert.equal(place(w, "chest", 8, 11), true);
+  assert.equal(place(w, "belt", 8, 11), false);
+  assert.equal(w.inventory.belt, 24);
+});
+
+test("storage capacity, collection and reach preserve inventory", () => {
+  const w = createWorld();
+  const chest = build(w, "chest", 8, 10);
+  const pole = build(w, "pole", 9, 10);
+  assert.equal(transfer(w, pole, "coal"), false);
+  chest.inv.coal = 39;
+  assert.equal(transfer(w, chest, "coal", 5), true);
+  assert.equal(chest.inv.coal, 40);
+  w.player = { x: 30, y: 25 };
+  assert.equal(transfer(w, chest, "coal"), false);
+  take(w, chest);
+  assert.equal(chest.inv.coal, 40);
+  w.player = { x: 8, y: 10 };
+  take(w, chest);
+  assert.equal(chest.inv.coal, 0);
+  assert.equal(w.inventory.coal, 69);
+});
+
+test("a consumer equidistant from disconnected networks attaches to the older pole", () => {
+  const w = createWorld();
+  const older = build(w, "pole", 6, 10);
+  const newer = build(w, "pole", 14, 10);
+  const nearOld = build(w, "generator", 5, 10);
+  nearOld.inv.coal = 3;
+  const assembler = build(w, "assembler", 10, 10);
+  assert.ok(older.id < newer.id);
+  w.entities.reverse();
+  step(w);
+  assert.equal(assembler.powered, true);
+  assert.equal(nearOld.inv.coal, 2);
 });
